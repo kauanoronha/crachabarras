@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Crachá PDV</title>
+    <!-- Adicionando uma fonte bonita para a UI -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        /* Estilos da Interface (Ocultos na impressão) */
+        .ui-container {
+            background-color: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+            margin-bottom: 2rem;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .input-group {
+            text-align: left;
+            margin-bottom: 2rem;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--text-main);
+        }
+
+        textarea {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.2s ease;
+            outline: none;
+            color: var(--text-main);
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+
+        .actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        button {
+            flex: 1;
+            padding: 0.875rem 1.5rem;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            box-shadow: 0 6px 8px -1px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-secondary {
+            background-color: var(--card-bg);
+            color: var(--text-main);
+            border: 2px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--bg);
+            border-color: #cbd5e1;
+        }
+
+        /* Container de Previsualização (Visível na tela, mas formatado na impressão) */
+        .preview-wrapper {
+            background-color: #e2e8f0;
+            padding: 2rem;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 800px;
+            /* Largura para previsualizar vários lado a lado */
+        }
+
+        #print-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        /* Bloco que representa cada crachá */
+        .cracha {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            width: 60mm;
+            height: 50mm;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            padding: 2mm;
+            /* Uma pequena folga interna */
+        }
+
+        /* SVG do código de barras */
+        .barcode {
+            max-width: 100%;
+            max-height: 100%;
+            width: auto;
+            height: auto;
+        }
+
+        .icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* >>> IMPORTANTE: ESTILOS DE IMPRESSÃO <<< */
+        @media print {
+            body {
+                background-color: white;
+                margin: 0;
+                padding: 0;
+            }
+
+            .ui-container,
+            .header,
+            .input-group,
+            .actions {
+                display: none !important;
+            }
+
+            .preview-wrapper {
+                background-color: transparent;
+                padding: 0;
+                border-radius: 0;
+                display: block;
+                max-width: none;
+            }
+
+            /* Container dos crachás na folha de impressão */
+            #print-area {
+                gap: 5mm;
+                /* Distância entre os crachás na folha impressa */
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: flex-start;
+                align-items: flex-start;
+                margin: 0;
+                padding: 0;
+            }
+
+            .cracha {
+                box-shadow: none;
+                border: 1px dashed #ccc;
+                /* Linha guia para facilitar o corte com a tesoura */
+                border-radius: 0;
+                width: 60mm;
+                height: 50mm;
+                padding: 2mm;
+                page-break-inside: avoid;
+                /* Não quebrar na metade da página */
+                box-sizing: border-box;
+                /* O padding é incluído na medida */
+            }
+
+            @page {
+                size: A4 portrait;
+                margin: 10mm;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="ui-container">
+        <div class="header">
+            <h1>Gerador de Crachá PDV</h1>
+            <p>Gere e imprima um ou vários códigos 60x50mm. Digite um código por linha abaixo.</p>
+        </div>
+
+        <div class="input-group">
+            <label for="codigos">Códigos (Um por linha)</label>
+            <!-- Trocado input por textarea para facilitar várias linhas -->
+            <textarea id="codigos" placeholder="Ex:&#10;3480000&#10;1234567890123" rows="4"></textarea>
+        </div>
+
+        <div class="actions">
+            <!-- Botão Atualizar -->
+            <button class="btn-secondary" onclick="gerarCodigo()">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
+                    </path>
+                </svg>
+                Atualizar
+            </button>
+
+            <!-- Botão Imprimir -->
+            <button class="btn-primary" onclick="imprimir()">
+                <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z">
+                    </path>
+                </svg>
+                Imprimir A4
+            </button>
+        </div>
+    </main>
+
+    <!-- Área de Visualização e Impressão (Será populada dinamicamente) -->
+    <div class="preview-wrapper">
+        <div id="print-area">
+        </div>
+    </div>
+
+    <!-- Biblioteca JsBarcode carregada via CDN e embutida no HTML de forma simples -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <script>
+        function gerarCodigo() {
+            const textareaValue = document.getElementById('codigos').value;
+            const printArea = document.getElementById('print-area');
+
+            // Limpa a área de crachás antes de recriar
+            printArea.innerHTML = '';
+
+            // Extrai as linhas válidas
+            const codigos = textareaValue
+                .split('\n')
+                .map(c => c.trim())
+                .filter(c => c.length > 0);
+
+            if (codigos.length === 0) {
+                // Não exibe nada caso vazio, ou apenas para silenciosamente
+                return;
+            }
+
+            codigos.forEach((codigo, index) => {
+                // Criação da estrutura de cada crachá
+                const crachaDiv = document.createElement('div');
+                crachaDiv.className = 'cracha';
+
+                // Elemento SVG para o JsBarcode injetar os vetores
+                const svgElement = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                const svgId = 'barcode-' + index;
+                svgElement.id = svgId;
+                svgElement.className = 'barcode';
+
+                crachaDiv.appendChild(svgElement);
+                printArea.appendChild(crachaDiv);
+
+                try {
+                    JsBarcode("#" + svgId, codigo, {
+                        format: "CODE128",
+                        lineColor: "#000000",
+                        width: 2.2,         // Ajustado o peso da linha para encaixar melhor sem o texto
+                        height: 90,         // Mais altura, já que não temos o texto atrapalhando
+                        displayValue: false,// <<< ALTERADO CONFORME SOLICITADO: Não exibe número
+                        margin: 10
+                    });
+                } catch (error) {
+                    console.error("Erro na geração do código:", codigo, error);
+                }
+            });
+        }
+
+        function imprimir() {
+            gerarCodigo();
+
+            // Timeout de segurança para certificar que o SVG renderizou
+            setTimeout(() => {
+                window.print();
+            }, 100);
+        }
+
+        // Executar a primeira geração assim que carregar a página
+        window.addEventListener('DOMContentLoaded', gerarCodigo);
+    </script>
+</body>
+
+</html>
